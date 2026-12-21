@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El cielo visto desde otros cuerpos</title>
+<!-- Estilo común: copia de 00 Común\estilo_web\estilo_comun.css (guía de estilo, versión 1). -->
+<link rel="stylesheet" href="css/estilo_comun.css">
+<style>
+/* Propio de esta página, con las variables de la hoja común. */
+.etiquetas{position:absolute;top:0;left:0;pointer-events:none}
+.et{font:12px/1.2 var(--f-texto);color:#dfe4f5;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap}
+.et.estrella{color:#7d86a6;font-size:11px}
+.et.cardinal{color:var(--ink);font-weight:600;font-size:13px}
+.et.sol{color:var(--acc);font-weight:600}
+.panel .filtros{margin-top:0}
+.panel .aviso{margin-top:4px}
+.linea{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:8px}
+.linea input[type=text]{width:6em}
+#preset{width:100%}
+#datos table{border-collapse:collapse;margin-top:4px;font-variant-numeric:tabular-nums}
+#datos th{color:var(--mute);font-weight:500;border-bottom:1px solid var(--line)}
+#datos td,#datos th{padding:2px 6px;text-align:right}
+#datos td{border-bottom:1px solid var(--sep)}
+#datos td:first-child,#datos th:first-child{text-align:left}
+#datos div[style]{color:var(--mute)!important;font-size:12.5px;margin-top:6px;max-width:90ch}
+#esquema{position:absolute;left:10px;bottom:10px;width:250px;height:230px;pointer-events:none;border-radius:8px}
+#esquema[hidden]{display:none}
+#cerrarEsquema{position:absolute;left:226px;bottom:214px;width:22px;height:22px;padding:0;line-height:20px;font-size:14px;border-radius:6px;background:var(--bg3);color:var(--mute);border:1px solid var(--line2);cursor:pointer;z-index:5}
+#cerrarEsquema:hover{color:var(--acc)}
+#cerrarEsquema[hidden]{display:none}
+#cajaGlobo{position:relative}
+#cajaGlobo #ampliarGlobo{display:block;margin:4px auto 0}
+#globo{width:100%;max-width:300px;cursor:crosshair;display:block;margin:6px auto}
+#cajaGlobo.grande{position:fixed;inset:0;z-index:900;background:rgba(5,7,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#barraGlobo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;justify-content:center;color:var(--ink)}
+#barraGlobo[hidden]{display:none}
+#barraGlobo #zoomGlobo{color:var(--mute);min-width:34px;text-align:center}
+#barraGlobo .filtros{margin:0}
+#barraGlobo #buscarNombre{width:260px}
+#cajaGlobo.grande #globo{width:min(88vh,92vw);height:min(88vh,92vw);max-width:none;margin:8px auto}
+#dlgCaptura{background:var(--bg2);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:18px 20px;width:min(520px,92vw)}
+#dlgCaptura [hidden]{display:none!important}
+#dlgCaptura::backdrop{background:rgba(5,7,14,.7)}
+#dlgCaptura h2{margin:0 0 10px;font-size:16px;color:var(--ink)}
+#dlgCaptura .filtros input,#dlgCaptura .filtros select{width:100%}
+#dlgCaptura .botones{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#capaCaptura{position:fixed;inset:0;z-index:1000;background:rgba(5,7,14,.88);display:flex;align-items:center;justify-content:center}
+#capaCaptura[hidden]{display:none}
+#capaCaptura .caja{background:var(--bg2);border:1px solid var(--line2);border-radius:10px;padding:20px 24px;width:min(560px,92vw)}
+#capaCaptura .pista{height:10px;background:var(--campo);border:1px solid var(--line);border-radius:5px;margin:12px 0 8px;overflow:hidden}
+#capBarra{height:100%;width:0;background:var(--acc)}
+#capSeguir[hidden]{display:none}
+</style>
+<script src="/volver.js" defer></script>
+</head>
+<body>
+<header class="band top">
+<h1>El cielo visto desde otros cuerpos</h1>
+<p>Cielo visible desde la superficie, desde una altura fija o desde una órbita estacionaria de planetas y satélites del sistema solar, con efemérides de Horizons, atmósfera, exposición fotométrica y bandas del infrarrojo cercano. Arrastra para cambiar la dirección de la mirada y usa la rueda para variar el campo de visión.</p>
+</header>
+
+<section class="stage" id="stage">
+<div class="fig negro" id="vista">
+<canvas class="gl" id="lienzo" aria-label="Cielo visto por el observador elegido"></canvas>
+<canvas id="esquema" width="250" height="230" aria-label="Esquema orbital sin escala"></canvas>
+<button id="cerrarEsquema" title="Ocultar el esquema orbital (se vuelve a mostrar en Vista)" aria-label="Ocultar el esquema orbital">×</button>
+<div class="esq"><button class="btn" id="bPanel" data-mando="panel" title="Ocultar o mostrar el panel de mandos">Ocultar mandos</button><button class="btn" id="pantalla" data-mando="pantalla">Pantalla completa</button></div>
+<div class="datos" id="datos" hidden></div>
+</div>
+
+<aside class="panel" id="menu">
+<h2>Sistema propio</h2>
+<div class="row"><button class="btn chico" id="mundoCargar" title="Fichero JSON guardado en «Sistema a medida» de Animaciones 3D">Cargar un sistema (JSON)</button><button class="btn chico" id="mundoVolver" hidden>Volver al Sistema Solar</button></div>
+<input type="file" id="mundoFich" accept=".json,application/json" hidden>
+<div id="mundoMas" hidden>
+<div class="linea"><b id="mundoTit"></b></div>
+<div class="nota" id="mundoT"></div>
+<div class="filtros">
+<label for="mundoAnios">Años integrados</label><input type="text" id="mundoAnios">
+<label for="mundoBal">Equilibrio de color</label><select id="mundoBal"><option value="sol">Cámara equilibrada para la luz del Sol</option><option value="estrella">Observador adaptado a la estrella</option></select>
+</div>
+<div class="nota">Sin atmósferas por ahora. Las estrellas de fondo son las que se ven desde el Sol.</div>
+</div>
+<div class="aviso" id="mundoAviso"></div>
+
+<h2 id="selPreset">Configuraciones predefinidas</h2>
+<select id="preset" aria-label="Configuración predefinida"></select>
+<div class="aviso" id="avisoPreset"></div>
+
+<h2>Observador</h2>
+<div class="filtros">
+<label for="sistema">Sistema</label><select id="sistema"></select>
+<label for="cuerpo" id="etCuerpo">Cuerpo</label><select id="cuerpo"></select>
+<label for="modo">Posición</label><select id="modo">
+<option value="superficie">Superficie</option>
+<option value="altura">Altura fija sobre la superficie</option>
+<option value="estacionaria">Órbita estacionaria</option></select>
+<label for="lat">Latitud (°)</label><input type="text" id="lat" value="0">
+<label for="lon">Longitud este (°)</label><input type="text" id="lon" value="30">
+<label for="altura">Altura (<span id="uAltura">m</span>)</label><input type="text" id="altura" value="1,7">
+</div>
+<div class="aviso" id="avisoObs"></div>
+<div class="filtros" id="filtroBuscar"><label for="buscarNombre">Buscar accidente</label><input type="text" id="buscarNombre" list="listaNombres" placeholder="nombre de la IAU o del aterrizaje"></div>
+<datalist id="listaNombres"></datalist>
+
+<details class="pleg" id="plegRelieve">
+<summary>Relieve</summary>
+<label class="chk"><input type="checkbox" id="oRelieve"> Relieve real del suelo</label>
+<div class="filtros">
+<label for="nivelDetalle">Detalle cercano</label><select id="nivelDetalle"><option value="0">Sin detalle</option><option value="1">Solo sombreado</option><option value="3">Completo (relieve y sombras)</option></select>
+<label for="exDetalle">Contraste del detalle</label><select id="exDetalle"><option value="1">Realista</option><option value="2">Exagerado ×2</option><option value="3">Exagerado ×3</option></select>
+<label for="lugarRelieve">Lugar</label><select id="lugarRelieve"></select>
+</div>
+<details class="pleg" id="plegGlobo">
+<summary>Globo y lugares preparados</summary>
+<div id="cajaGlobo"><button class="btn chico" id="ampliarGlobo" title="Muestra el globo a tamaño grande; Esc o el mismo botón lo reducen">Ampliar el globo</button>
+<div id="barraGlobo" hidden><button class="btn chico" id="menosGlobo" title="Alejar (también con la rueda del ratón)">−</button><span id="zoomGlobo">×1</span><button class="btn chico" id="masGlobo" title="Acercar (también con la rueda del ratón)">+</button></div>
+<canvas id="globo" width="300" height="300"></canvas></div>
+<label class="chk" id="chkNombresGlobo"><input type="checkbox" id="oNombresGlobo"> Nombres de otros accidentes (UAI)</label>
+<div class="filtros"><label for="zonasGlobo">Zonas en el globo</label><select id="zonasGlobo"><option value="planeta" selected>Visibilidad del planeta</option><option value="sol">Visibilidad del Sol</option><option value="no">Ninguna</option></select></div>
+<div class="nota" id="leyendaZonas"></div>
+<div class="nota">Arrastre para girar el globo; pulse un lugar marcado o cualquier punto para situar allí al observador. Los lugares con doble círculo tienen un MDE local de 1-1,5 m (resolución de 3,9 m hasta 1 km del punto); los círculos grises son tus puntos guardados (en este navegador); en gris claro, los accidentes mayores de la nomenclatura de la UAI.</div>
+<div class="filtros" id="filaNombreLugar"><label for="nombreLugar">Nombre</label><input type="text" id="nombreLugar" placeholder="(opcional, para un lugar o punto nuevo)"></div>
+<button class="btn chico" id="prepLugar" style="display:none"></button>
+<button class="btn chico" id="guardarPunto">Guardar este punto</button> <button class="btn chico" id="quitarPunto" style="display:none">Quitar el punto elegido</button>
+<div class="aviso" id="avisoLugar"></div>
+</details>
+</details>
+
+<details class="pleg" id="fsAtm">
+<summary>Atmósfera</summary>
+<label class="chk"><input type="checkbox" id="oAtm" checked> Atmósfera del cuerpo</label>
+<div class="spd" style="margin-top:4px">Presión: <b id="pAtmTxt"></b></div>
+<input type="range" id="pAtm" min="0" max="100" step="1" value="100" aria-label="Presión en porcentaje de la real">
+<label class="linea" id="lPart"><span id="partNombre">Partículas</span>: τ (550 nm) <input type="text" id="tauP" size="6"></label>
+<div class="aviso" id="avisoAtm"></div>
+</details>
+
+<h2>Tiempo</h2>
+<div class="filtros">
+<label for="fecha" id="etFecha">Fecha (UTC)</label><input type="datetime-local" id="fecha">
+</div>
+<div class="row" style="margin-top:8px">
+<button class="btn chico" id="menosDia">−1 d</button><button class="btn chico" id="menosHora">−1 h</button>
+<button class="btn" id="jugar" title="Avanzar o detener el tiempo">▶</button>
+<button class="btn chico" id="masHora">+1 h</button><button class="btn chico" id="masDia">+1 d</button>
+<button class="btn chico" id="ahora">Ahora</button>
+</div>
+<div class="filtros">
+<label for="vel">Velocidad</label><select id="vel">
+<option value="0">tiempo real</option><option value="0.0001">1/10 000 de día/s</option>
+<option value="0.001">1/1000 de día/s</option><option value="0.01">1/100 de día/s</option>
+<option value="0.05">1/20 de día/s</option><option value="0.1">1/10 de día/s</option><option value="1">1 día/s</option></select>
+</div>
+<div class="nota" id="velNota"></div>
+<div class="aviso" id="avisoT"></div>
+
+<h2>Vista</h2>
+<div class="filtros">
+<label for="mirar">Centrar en</label><select id="mirar"></select>
+<label for="irA">Situarse con … a 30° de altura</label><select id="irA"></select>
+<label for="fov">Campo de visión vertical (°)</label><input type="text" id="fov">
+<label for="banda">Banda</label><select id="banda">
+<option value="vis">Visible (410-690 nm)</option><option value="b094">Infrarrojo 0,94 µm</option>
+<option value="b108">Infrarrojo 1,08 µm</option><option value="b128">Infrarrojo 1,28 µm</option>
+<option value="b159">Infrarrojo 1,59 µm</option><option value="b202">Infrarrojo 2,02 µm</option></select>
+</div>
+<div class="aviso" id="avisoBanda"></div>
+<div class="filtros">
+<label for="datosModo">Datos numéricos</label><select id="datosModo">
+<option value="no">Ocultos</option><option value="ventana">En otra ventana</option>
+<option value="imagen">Sobre la imagen</option></select>
+</div>
+<div class="aviso" id="avisoDatos"></div>
+<label class="chk"><input type="checkbox" id="oNombres" checked> Nombres</label>
+<label class="chk"><input type="checkbox" id="oRejilla" checked> Rejilla acimutal y horizonte</label>
+<label class="chk"><input type="checkbox" id="oEstrellas" checked> Estrellas (V ≤ 7)</label>
+<label class="chk" id="filaTexturas"><input type="checkbox" id="texturas" checked> Texturas de los cuerpos</label>
+<label class="chk"><input type="checkbox" id="oEsquema" checked> Esquema orbital (sin escala)</label>
+<label class="chk"><input type="checkbox" id="oLim" checked> Ocultar lo más débil que la magnitud límite</label>
+<label class="chk" title="Dispersión en el ojo (Spencer et al. 1995): halo alrededor del Sol y de los objetos muy brillantes"><input type="checkbox" id="oPSF" checked> Deslumbramiento del ojo (halo de las fuentes brillantes)</label>
+<div class="row" style="margin-top:6px"><button class="btn chico" id="instantanea" title="Calcula la imagen con la resolución y el detalle elegidos y la descarga en PNG">Guardar imagen…</button> <button class="btn chico" id="grabarVideo" title="Calcula un vídeo MP4 entre dos instantes, fotograma a fotograma">Grabar vídeo…</button></div>
+<div class="row" style="margin-top:6px"><button class="btn chico" id="validarBtn" title="Compara acimut y altura con las tablas de Horizons (datos\validacion.js)">Validación frente a Horizons</button></div>
+
+<details class="pleg">
+<summary>Exposición</summary>
+<div class="filtros">
+<label for="expModo">Modo</label><select id="expModo"><option value="ojo" selected>Adaptación del ojo</option><option value="auto">Automática (cámara)</option><option value="fija">Fija</option></select>
+<label for="ev">EV₁₀₀</label><input type="range" id="ev" min="-6" max="33" step="0.5" value="10" disabled>
+<label for="curva">Respuesta</label><select id="curva"><option value="suave">Compresión exponencial</option><option value="lineal">Lineal con recorte</option></select>
+</div>
+<div class="nota">Luminancias en cd/m²; la saturación corresponde a 1,2·2^EV cd/m².</div>
+</details>
+</aside>
+</section>
+
+<section class="band txt">
+<h2>Modelo</h2>
+<div class="cols">
+<p>Posiciones a partir de efemérides de JPL Horizons, aproximadas por polinomios de Chebyshev, y orientación de los cuerpos según los modelos de rotación de la IAU. Estrellas del catálogo Hipparcos. Magnitudes de los planetas con las curvas de fase de Mallama y Hilton (2018); satélites con albedo geométrico y ley de Minnaert.</p>
+<p>Sistemas propios: los construidos en «Sistema a medida» de Animaciones 3D se integran con gravedad newtoniana de N cuerpos (composición simétrica de 8.º orden, 60 pasos por periodo del cuerpo más rápido) y se aproximan por polinomios de Chebyshev; el cielo solo es válido en el intervalo integrado. La estrella radia como un cuerpo negro de su temperatura y su radio. El plano de referencia del editor se toma como la eclíptica y t = 0 como el 1 de enero de 2000 a las 12:00 (TDB). El achatamiento sale del periodo de rotación con la aproximación de Darwin-Radau. Albedos y colores son valores supuestos, editables. Con dos estrellas, los cuerpos reciben la luz de la principal y de la más intensa entre la segunda estrella y el planeta o satélite acompañante; los eclipses de la segunda estrella se aplican de forma uniforme a todo el cuerpo.</p>
+<p>Texturas de los cuerpos: mapas globales de Solar System Scope (CC BY 4.0, a partir de datos de la NASA) y mosaicos de New Horizons (USGS) para Plutón y Caronte; cada mapa se normaliza por su albedo medio, de modo que solo redistribuye el albedo calibrado. En el infrarrojo se usa la luminancia del mapa visible (aproximación). Luces nocturnas de la Tierra (solo en el visible): mapa nocturno de Solar System Scope (a partir de NASA Black Marble), sin su fondo oscuro y atenuado bajo las nubes; el blanco del mapa equivale a ≈ 100 nW cm⁻² sr⁻¹ (núcleos urbanos en VIIRS DNB, píxeles de ≈ 20 km), con incertidumbre de un factor 2-3; se apagan durante el crepúsculo. La resolución del mapa (≈ 20 km) limita el detalle visto desde órbita baja.</p>
+<p>Relieve: modelos digitales de elevación globales de USGS (LOLA, MOLA, MESSENGER, New Horizons) leídos por ventanas alrededor de cada lugar y remuestreados en anillos de 62 m a 1 km hasta 256 km, con curvatura, sombras proyectadas y la ley de Minnaert del cuerpo; albedo relativo de los mosaicos globales. Fuera de los lugares preparados se usa el MDE global reducido. Los lugares nuevos se preparan con el servidor local (cielo_servidor.py), solo en la versión local. Por debajo de la resolución del modelo de elevación se añade un detalle procedimental: cráteres de 0,4 m a 13 km con la población de equilibrio (N(&gt;D) = 10<sup>−1,1</sup> D<sup>−2</sup> km<sup>−2</sup>, Gault 1970) escalada y degradada según el cuerpo, rocas con la cobertura de Golombek y Rapp (1997) y rugosidad fractal (exponente de Hurst 0,8-0,85); es estadístico y no reproduce el terreno real del punto. Niveles: «bajo» solo modifica el sombreado (normales y albedo), sin cambiar la silueta ni las sombras; «medio» añade a la geometría las octavas cercanas; «alto» las incluye todas, también en las sombras, y requiere una tarjeta gráfica dedicada. En los cuerpos sólidos sin modelo de elevación (satélites de Júpiter, Saturno, Urano y Neptuno, Titán, Hiperión) el relieve es solo procedimental. Fobos y Encélado usan sus modelos de forma de NAIF (Willner et al. 2014; Park et al., Cassini) y Venus la altimetría de Magellan (4,6 km). En Venus, Titán y Marte el terreno lejano se funde con el cielo por la extinción a lo largo de la distancia real hasta el relieve. El suelo se ilumina con la fotometría de Hapke (2012) con rugosidad macroscópica (Hapke 1984) y efecto de oposición, con parámetros medios por cuerpo (incertidumbre del 20-30 %). Nombres de los accidentes: Gazetteer of Planetary Nomenclature (IAU/USGS), puntos centrales, con diámetro de al menos 20 km (todos en los cuerpos pequeños o con pocos nombres); lugares de aterrizaje con coordenadas publicadas por NASA y las agencias.</p>
+<p>Esquema orbital: recuadro sin escala con la órbita del cuerpo del observador en torno a su planeta (o, en un planeta, en torno al Sol), vista desde 25° sobre el plano orbital y con el Sol siempre a la derecha; las direcciones son reales: eje de rotación del planeta (con su ecuador, a trazos) y del cuerpo propio según los modelos de la IAU, posición del observador (punto rojo; pálido si está en la cara oculta) y dirección de la mirada.</p>
+<p>Imágenes y vídeos (solo en la versión local, no en la web): se calculan fuera de tiempo real, a la resolución y con el nivel de detalle elegidos, por franjas horizontales para no superar el tiempo máximo que Windows concede a la tarjeta gráfica; el vídeo se codifica en el navegador (WebCodecs, H.264) y se empaqueta en MP4 con mp4-muxer (licencia MIT). Con exposición automática o adaptación del ojo, la exposición sigue la escena de forma suave de un fotograma al siguiente.</p>
+<p>Exposición: «Automática (cámara)» lleva el percentil 99 de la luminancia a la saturación, como una cámara, de modo que la noche iluminada por un planeta se ve tan clara como el día. «Adaptación del ojo» (por defecto) compensa solo el 70 % del cambio, en escala logarítmica, respecto a una escena diurna (EV₁₀₀ = 12), y por debajo de 3 cd/m² reduce la saturación del color hasta la visión escotópica (0,01 cd/m²); es una aproximación, sin desplazamiento de Purkinje. La luz del planeta sobre el suelo de un cuerpo con atmósfera se atenúa con la transmisión directa a su altura.</p>
+<p>Créditos y licencias: texturas de Solar System Scope (CC BY 4.0, a partir de datos de la NASA); modelos de elevación, mosaicos y ortoimágenes de USGS Astrogeology, NASA/LRO LROC (Arizona State University), NASA/JPL-Caltech/University of Arizona (HiRISE), MSL y Mars 2020, MESSENGER, Magellan y New Horizons (dominio público de la NASA y del USGS); modelos de forma de NAIF; efemérides de JPL Horizons; catálogo Hipparcos (ESA); nomenclatura del Gazetteer of Planetary Nomenclature (IAU/USGS). Bibliotecas: three.js y mp4-muxer (licencia MIT, textos en lib/). Tipografía Inter (SIL Open Font License).</p>
+<p>Atmósferas delgadas: dispersión simple de Rayleigh y de partículas (Henyey-Greenstein) y dispersión múltiple con la tabla de Hillaire (2020). Atmósferas gruesas (Venus, Titán): tablas de radiancia precalculadas con DISORT. Las limitaciones de cada caso se indican en los avisos del panel y en los datos numéricos.</p>
+</div>
+</section>
+
+<dialog id="dlgCaptura">
+<h2 id="capTitulo">Guardar imagen</h2>
+<div class="filtros">
+<label for="capRes">Resolución</label><select id="capRes"><option value="ventana">La de la ventana</option><option value="720">1280 × 720</option><option value="1080" selected>1920 × 1080</option></select>
+<label for="capNivel">Detalle cercano</label><select id="capNivel"><option value="0">Sin detalle</option><option value="1">Solo sombreado</option><option value="3">Completo (relieve y sombras)</option></select>
+<label class="soloVideo" for="capDias">Días solares del cuerpo desde la fecha actual</label><input class="soloVideo" type="text" id="capDias" placeholder="vacío: inicio y final a mano">
+<label class="soloVideo" for="capIni">Inicio (UTC)</label><input class="soloVideo" type="datetime-local" id="capIni">
+<label class="soloVideo" for="capFin">Final (UTC)</label><input class="soloVideo" type="datetime-local" id="capFin">
+<label class="soloVideo" for="capDur">Duración del vídeo (s)</label><input class="soloVideo" type="number" id="capDur" min="1" max="600" value="10">
+<label class="soloVideo" for="capFps">Fotogramas por segundo</label><select class="soloVideo" id="capFps"><option>24</option><option selected>30</option><option>60</option></select>
+</div>
+<div class="nota" id="capNotaNivel"></div>
+<label class="chk"><input type="checkbox" id="capRejilla"> Incluir la rejilla y el horizonte</label>
+<div class="nota">Se conservan la orientación (o el seguimiento de «Centrar en»), el campo de visión, la banda y el modo de exposición actuales. Los nombres no se graban.</div>
+<div class="nota" id="capResumen"></div>
+<div class="aviso" id="capAviso"></div>
+<div class="botones"><button class="btn chico" id="capCerrar">Cancelar</button><button class="btn chico" id="capEmpezar" aria-pressed="true">Calcular</button></div>
+</dialog>
+<div id="capaCaptura" hidden><div class="caja">
+<div id="capMensaje"></div>
+<div class="pista"><div id="capBarra"></div></div>
+<div class="nota" id="capEstado"></div>
+<div class="botones" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn chico" id="capCancelar">Cancelar</button><button class="btn chico" id="capSeguir" aria-pressed="true" hidden>Continuar</button></div>
+</div></div>
+<script src="lib/three.min.js"></script>
+<script src="lib/CSS2DRenderer.js"></script>
+<script src="lib/mp4-muxer.js"></script>
+<script src="datos/cuerpos.js"></script>
+<script src="datos/efemerides.js"></script>
+<script src="datos/estrellas.js"></script>
+<script src="datos/validacion.js"></script>
+<script src="datos/atm_gruesas.js"></script>
+<script src="datos/atm_gruesas_ir.js"></script>
+<script src="datos/texturas.js"></script>
+<script src="datos/lugares.js"></script>
+<script src="datos/nombres.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/nucleo.js"></script>
+<script src="js/cielo.js"></script>
+<script src="js/relieve.js"></script>
+<!-- Siempre el último: «Ocultar mandos» y «Pantalla completa» (copia de 00 Común\estilo_web\mandos_comunes.js). -->
+<script src="js/mandos_comunes.js"></script>
+</body>
+</html>

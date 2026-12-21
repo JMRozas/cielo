@@ -1,0 +1,145 @@
+/* estilo_comun.css · versión 1 (2026-12-18)
+   Hoja de estilos común de las webs de «Programas científicos».
+   Original: 00 Común\estilo_web\estilo_comun.css. Cada web lleva una copia idéntica en
+   Web\<web>\css\estilo_comun.css (así funciona con doble clic y en GitHub Pages).
+   No editar las copias: cambiar el original, subir la versión y volver a copiarlo.
+   Referencia visual: Web\sistema-solar y Web\animaciones-3d.
+   Lo propio de cada web va en su <style> o en css\<web>.css, cargado DESPUÉS de esta hoja,
+   y debe usar las variables de :root, no colores nuevos. */
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap");
+
+:root{
+  color-scheme:dark;
+  --bg:#05070e;      /* fondo de la página y del lienzo */
+  --bg2:#0c1020;     /* fondo del panel de mandos */
+  --bg3:#141a30;     /* fondo de botones */
+  --campo:#0a0e1c;   /* fondo de campos (select, números, texto) */
+  --sel:#1a2140;     /* fila o elemento señalado (hover, seleccionado) */
+  --line:#1f2640;    /* bordes y separadores */
+  --line2:#3a4570;   /* bordes resaltados (hover, ventanas flotantes) */
+  --sep:#161c33;     /* separador tenue entre filas de listas y tablas */
+  --ink:#e8ebf5;     /* texto principal */
+  --mute:#9aa3c0;    /* texto secundario, rótulos, notas */
+  --acc:#ffcf6b;     /* acento: estado activo, foco, elemento seleccionado */
+  --acc-fondo:#2a2410; /* fondo de un botón activo */
+  --aviso:#e8c08a;   /* avisos y advertencias */
+  --sup:#e8a25a;     /* valores supuestos o estimados (no medidos) */
+  --mal:#ef7a6a;     /* errores */
+  --panel-ancho:340px;
+  --f-texto:Inter,system-ui,"Segoe UI",Roboto,sans-serif;
+  --f-titulo:"Inter Tight",Inter,system-ui,"Segoe UI",sans-serif;
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-texto);overflow-x:clip}
+h1,h2{font-family:var(--f-titulo);font-weight:300;line-height:1.05;text-wrap:balance;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Cabecera ---------- */
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{padding-bottom:12px}
+.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{margin:10px 0 0;color:var(--mute);max-width:78ch}
+.apartados{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px;font-size:14px}
+.apartados button,.apartados a{background:none;border:0;padding:0 0 2px;color:var(--mute);border-bottom:1px solid transparent;cursor:pointer;text-decoration:none}
+.apartados button:hover,.apartados a:hover{color:var(--ink);border-bottom-color:var(--mute)}
+.apartados [aria-current=page]{color:var(--acc);border-bottom-color:var(--acc)}
+.apartados button:disabled{opacity:.45;cursor:default;border-bottom-color:transparent;color:var(--mute)}
+
+/* ---------- Escenario: lienzo a la izquierda, panel de mandos a la derecha ---------- */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) var(--panel-ancho);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg)}
+.stage.sinpanel{grid-template-columns:minmax(0,1fr) 0}.stage.sinpanel .panel{display:none}
+.fig{position:relative;min-height:560px;height:min(78vh,860px);background:radial-gradient(circle at 50% 50%,#0d1328 0,var(--bg) 70%);overflow:hidden}
+.fig.negro{background:#000}  /* escenas fotométricas (cielo, HDR): fondo negro puro */
+.stage:fullscreen .fig{height:100vh}.stage:fullscreen .panel{max-height:100vh}
+.fig canvas.gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+.fig canvas.gl:active{cursor:grabbing}
+.etq{position:absolute;inset:0;pointer-events:none}
+.lbl{font:12px/1.2 var(--f-texto);color:#dfe4f5;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:none}
+.lbl.st{color:var(--acc);font-weight:600}.lbl.ref{color:#7d86a6;font-size:11px}
+.hud{position:absolute;left:16px;top:14px;pointer-events:none;max-width:calc(100% - 140px)}
+.hud .d{font:300 clamp(22px,2.8vw,32px)/1.08 var(--f-titulo)}
+.hud .s{color:var(--mute);font-size:13px;max-width:min(620px,70vw)}
+.esq{position:absolute;right:12px;top:12px;display:flex;gap:6px;z-index:6}
+.esq .btn{min-height:34px;padding:4px 10px;font-size:13px;background:rgba(20,26,48,.85)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;text-align:center;padding:20px}
+
+/* Ventanas superpuestas al lienzo */
+.info{position:absolute;right:14px;top:56px;z-index:5;width:min(340px,calc(100% - 28px));max-height:calc(100% - 230px);overflow:auto;font-size:14px;background:rgba(10,14,28,.94);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;display:none;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+.info .x{float:right;width:32px;height:32px;margin:-4px -6px 0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg3);cursor:pointer;font-size:19px;line-height:1}
+.info b{font-size:16px}.info table{width:100%;border-collapse:collapse;margin-top:6px}
+.info td{padding:2px 0}.info td+td{text-align:right}
+.datos{position:absolute;left:12px;bottom:12px;z-index:4;max-width:min(720px,calc(100% - 24px));max-height:45%;overflow:auto;font-size:13px;background:rgba(8,11,22,.86);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.nota,.info .nota,.datos .nota{color:var(--mute);font-size:12.5px;margin-top:6px}
+
+/* ---------- Panel de mandos ---------- */
+.panel{background:var(--bg2);border-left:1px solid var(--line);padding:16px;overflow:auto;max-height:min(78vh,860px)}
+.panel h2{font-size:13px;font-family:var(--f-texto);font-weight:600;color:var(--mute);margin:18px 0 8px}
+.panel h2:first-child{margin-top:0}
+.panel h3,details.pleg h3{font-size:13px;font-weight:500;color:var(--mute);margin:8px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.filtros{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;font-size:14px;margin-top:8px}
+.filtros select,.filtros .num,.filtros input[type=text],.filtros input[type=number],.filtros input[type=datetime-local]{width:100%}
+.spd{font-size:14px;color:var(--mute)}
+.msg{color:var(--mute);font-size:13px;min-height:1.2em;margin-top:4px}
+.aviso{color:var(--aviso);font-size:13px;min-height:1em}
+.avisos{margin:4px 0 8px;padding-left:18px;font-size:13px;color:var(--aviso)}.avisos li{margin:3px 0}
+.error{color:var(--mal)}
+.sup{color:var(--sup)}
+
+/* Botones */
+.btn{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg3);cursor:pointer}
+.btn:hover{border-color:var(--line2)}
+.btn[aria-pressed=true]{background:var(--acc-fondo);border-color:var(--acc);color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.chico{min-height:32px;padding:3px 9px;font-size:13px}
+
+/* Campos */
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+select,.num,input[type=text],input[type=number],input[type=datetime-local],input[type=date],input[type=search]{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--campo);padding:4px 8px}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer;font-size:14px;line-height:1.35}
+.chk input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.sch{display:flex;gap:6px}.sch input{flex:1;min-height:40px;font-size:16px;padding:6px 10px}
+
+/* Bloques plegables */
+details.pleg{border:1px solid var(--line);border-radius:8px;margin-top:12px;padding:6px 10px}
+details.pleg summary{cursor:pointer;font-size:14px;color:var(--mute)}
+details.pleg summary b{color:var(--acc);font-weight:500}
+details.pleg[open] summary{margin-bottom:6px}
+
+/* Listas para elegir */
+.lista{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.lista button{display:flex;width:100%;gap:8px;justify-content:space-between;background:none;border:0;border-bottom:1px solid var(--sep);padding:6px 10px;text-align:left;cursor:pointer;font-size:14px}
+.lista button:hover,.lista button.sel{background:var(--sel)}.lista button.sel{color:var(--acc)}
+.lista .c{color:var(--mute);font-size:12px;white-space:nowrap}
+
+/* Tablas numéricas */
+.ficha{font-size:14px}.ficha table{width:100%;border-collapse:collapse;margin-top:4px}
+.ficha td{padding:2px 0;vertical-align:top}.ficha td+td{text-align:right}
+.pl{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.pl th{color:var(--mute);font-weight:500;text-align:right;padding:2px 3px;border-bottom:1px solid var(--line)}
+.pl td{text-align:right;padding:2px 3px;border-bottom:1px solid var(--sep)}
+.pl td:first-child,.pl th:first-child{text-align:left}
+.pl.sel tr{cursor:pointer}.pl.sel tbody tr:hover{background:var(--sel)}
+
+/* Leyendas */
+.ley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mute)}
+.ley i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* ---------- Texto explicativo bajo el escenario ---------- */
+.txt{max-width:1240px}.txt h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 40px}
+.cols p{margin:0 0 12px;max-width:70ch}
+.mute{color:var(--mute);font-size:14px}
+
+/* ---------- Pantallas estrechas: lienzo arriba, mandos debajo ---------- */
+@media(max-width:960px){
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .panel{border-left:0;border-top:1px solid var(--line);max-height:none}
+  .fig{height:68vh;min-height:380px}
+}
